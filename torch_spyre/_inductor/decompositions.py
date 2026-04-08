@@ -613,3 +613,19 @@ def decompose_cat(
 # called directly; outside (eager mode) the pre-compiled wrapper is used.
 # Note: This has to stay at the end of the file.
 _register_spyre_dispatchkey_kernels_permanently()
+
+
+###############################################################################################
+##                    Early registration of decompositions (optional)                        ##
+###############################################################################################
+# Register Spyre decompositions into PyTorch's global decomposition table
+# so they are active during FX graph tracing (before compile_fx is called).
+# This is essential for vLLM and other frameworks that trace graphs before
+# reaching the compile_fx wrapper.
+#
+# Set TORCH_SPYRE_EARLY_DECOMPOSITIONS=0 to disable this behavior and only
+# register decompositions within the enable_spyre_context context manager.
+import os
+if os.environ.get("TORCH_SPYRE_EARLY_DECOMPOSITIONS", "1") == "1":
+    for op, impl in spyre_decompositions.items():
+        torch._inductor.decomposition.decompositions[op] = impl
